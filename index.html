@@ -62,7 +62,11 @@ select.campo{padding-right:30px;background:var(--carta) url("data:image/svg+xml,
 .gasto>div{min-width:0;overflow-wrap:anywhere}
 small{display:block;color:var(--suave);font-size:14px}
 .gasto b{font-variant-numeric:tabular-nums}
-.gasto button{padding:0;background:none;color:var(--mal);font-size:19px}
+.gasto .x{padding:0;background:none;color:var(--mal);font-size:19px}
+.gasto{position:relative}
+.gasto .editar{position:absolute;inset:0 52px 0 0;background:none;border-radius:8px;padding:0}
+#editando{display:flex;justify-content:space-between;align-items:center;margin:8px 0 0;color:var(--acento);font-weight:600}
+#editando button{background:none;color:var(--suave);padding:0 4px}
 
 /* Resumen */
 h1{font-size:32px;margin:0}
@@ -115,6 +119,7 @@ dialog .dos>:only-child{grid-column:1/-1}
 <nav><button type="button" id="ver_f" aria-pressed="true">Cargar</button><button type="button" id="ver_g" aria-pressed="false">Gastos</button><button type="button" id="ver_r" aria-pressed="false">Resumen</button></nav>
 
 <form id="f" novalidate>
+<div id="editando" hidden><span>✏️ Editando gasto</span><button type="button" id="cancelar">Cancelar</button></div>
 <div class="monto"><span aria-hidden="true">$</span><input id="monto" aria-label="Monto" inputmode="decimal" autocomplete="off" placeholder="0"></div>
 <fieldset><legend>Categoría</legend><div class="ops" id="categorias"></div></fieldset>
 <div class="par">
@@ -223,15 +228,29 @@ function ver(v){
   scrollTo(0,0);if(v!=='f')necesito();
 }
 function pintar(){if(!datos)return;if(vista==='g'&&!filtro)lista(datos.filas);if(vista==='r')dibujar()}
-$('ver_f').onclick=function(){ver('f')};
-$('ver_g').onclick=function(){quitarFiltro();ver('g')};
-$('ver_r').onclick=function(){ver('r')};
+$('ver_f').onclick=function(){if(editado)vaciar();ver('f')};
+$('ver_g').onclick=function(){if(editado)vaciar();quitarFiltro();ver('g')};
+$('ver_r').onclick=function(){if(editado)vaciar();ver('r')};
 
 /* ---------- cargar ---------- */
 CATEGORIAS.forEach(function(p){var l=el($('categorias'),'label','op'),i=el(l,'input');i.type='radio';i.name='categoria';i.value=p[0];el(l,'span','',p[1]+' '+p[0]);i.onchange=function(){$('aviso').textContent=''}});
 METODOS.forEach(function(t){$('metodo').append(new Option(t,t))});
 function hoy(){var d=new Date(),p=function(n){return String(n).padStart(2,'0')};return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())}
-function vaciar(){$('f').reset();$('fecha').value=hoy();$('aviso').textContent=''}
+var editado=null,vuelta=null;
+function vaciar(){$('f').reset();$('fecha').value=hoy();$('aviso').textContent='';editado=null;$('editando').hidden=true;$('guardar').textContent='Guardar gasto';
+  var sin=[].find.call($('metodo').options,function(o){return o.value==='Sin definir'});if(sin)sin.remove()}
+function marcar(cat){[].forEach.call(document.getElementsByName('categoria'),function(i){i.checked=i.value===cat})}
+function editar(g){
+  var filtroAntes=filtro;vaciar();ver('f');editado=g;vuelta=filtroAntes;
+  $('editando').hidden=false;$('guardar').textContent='Guardar cambios';
+  $('monto').value=g.monto.replace(/[^\d.,]/g,'');marcar(g.cat);
+  $('comercio').value=/^Sin (comercio|destinatario)$/.test(g.quien)?'':g.quien;
+  if(METODOS.indexOf(g.met)<0)$('metodo').append(new Option('Sin definir','Sin definir'));
+  $('metodo').value=g.met;$('nota').value=g.nota;
+  $('fecha').value=g.fecha.slice(6,10)+'-'+g.fecha.slice(3,5)+'-'+g.fecha.slice(0,2);
+}
+function volver(){var f=vuelta;vuelta=null;vaciar();if(f)filtrar(f.mes,f.cat);else{quitarFiltro();ver('g')}}
+$('cancelar').onclick=volver;
 function elegida(){var x=document.querySelector('input[name=categoria]:checked');return x?x.value:''}
 function simple(t){return t.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().trim()}
 function sugerir(){
@@ -241,7 +260,7 @@ function sugerir(){
   hay.forEach(function(x){var b=el(c,'button');el(b,'span','',x.quien);el(b,'small','',emoji(x.cat)+' '+x.cat);
     b.onpointerdown=function(e){e.preventDefault()};
     b.onclick=function(){$('comercio').value=x.quien;c.hidden=true;$('comercio').blur();
-      var r=[].find.call(document.getElementsByName('categoria'),function(i){return i.value===x.cat});if(r)r.checked=true;
+      if(CATEGORIAS.some(function(p){return p[0]===x.cat}))marcar(x.cat);
       if(METODOS.indexOf(x.met)>=0)$('metodo').value=x.met;$('aviso').textContent=''}});
 }
 $('comercio').addEventListener('input',sugerir);$('comercio').addEventListener('focus',sugerir);
@@ -252,16 +271,23 @@ $('f').addEventListener('submit',function(ev){
   if(!(n>0)){$('aviso').textContent='Poné el monto para guardar.';$('monto').focus();return}
   if(!elegida()){$('aviso').textContent='Elegí una categoría.';return}
   b.disabled=true;if(document.activeElement)document.activeElement.blur();
-  esperar(llamar('cargar',{monto:String(n),categoria:elegida(),comercio:$('comercio').value,metodo:$('metodo').value,fecha:$('fecha').value,nota:$('nota').value}))
+  var d={monto:String(n),categoria:elegida(),comercio:$('comercio').value,metodo:$('metodo').value,fecha:$('fecha').value,nota:$('nota').value};
+  if(editado){
+    esperar(llamar('editar',editado.id,d)).then(function(t){b.disabled=false;toast('✅ '+t);cambio();volver()},
+      function(e){b.disabled=false;cartel('⚠️ No se pudo guardar el cambio','Probá de nuevo. '+e.message)});
+    return;
+  }
+  esperar(llamar('cargar',d))
     .then(function(r){b.disabled=false;vaciar();cambio();
       toast('✅ Gasto agregado: '+r.texto.replace('Guardado: ',''),function(){borrar(r.id,'Gasto deshecho')})},
     function(e){b.disabled=false;cartel('⚠️ No se pudo confirmar','Fijate en la pestaña Gastos si quedó cargado antes de reintentar. '+e.message)});
 });
 
 /* ---------- gastos ---------- */
-function lista(filas){var c=$('lista');c.textContent='';if(!filas.length)el(c,'p','','No hay gastos cargados.');
+function lista(filas){var c=$('lista');c.textContent='';el(c,'p','',filas.length?'Tocá un gasto para editarlo.':'No hay gastos cargados.');
   filas.forEach(function(g){var f=el(c,'div','gasto');el(f,'i','',emoji(g.cat)).title=g.cat;var t=el(f,'div');el(t,'span','',g.quien);el(t,'small','',g.cat+' · '+g.met);el(t,'small','',g.fecha+(g.nota?' · '+g.nota:''));
-    el(f,'b','',g.monto);var b=el(f,'button','','✕');b.setAttribute('aria-label','Borrar '+g.quien+' '+g.monto);b.onclick=function(){preguntar(g)}})}
+    el(f,'b','',g.monto);var b=el(f,'button','x','✕');b.setAttribute('aria-label','Borrar '+g.quien+' '+g.monto);b.onclick=function(){preguntar(g)};
+    var e=el(f,'button','editar');e.setAttribute('aria-label','Editar '+g.quien+' '+g.monto);e.onclick=function(){editar(g)}})}
 var elegidoG=null;
 function preguntar(g){elegidoG=g;$('dM').textContent=g.monto;$('dQ').textContent=g.quien;$('dD').textContent=g.cat+' · '+g.met+' · '+g.fecha;$('dlg').showModal()}
 $('no').onclick=function(){$('dlg').close()};
