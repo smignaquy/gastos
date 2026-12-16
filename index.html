@@ -13,18 +13,21 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icono.png">
 <style>
-:root{--fondo:#f3f5f1;--carta:#fff;--tinta:#17241c;--suave:#5c6a61;--linea:#d5dcd4;--acento:#176b45;--sobre:#fff;--mal:#a82c20;--pista:#dfe6df}
+:root{--barra:calc(58px + env(safe-area-inset-bottom));--fondo:#f3f5f1;--carta:#fff;--tinta:#17241c;--suave:#5c6a61;--linea:#d5dcd4;--acento:#176b45;--sobre:#fff;--mal:#a82c20;--pista:#dfe6df}
 @media(prefers-color-scheme:dark){:root{--fondo:#101512;--carta:#1a211d;--tinta:#edf2ee;--suave:#9fada4;--linea:#313b35;--acento:#6fd3a0;--sobre:#0d2418;--mal:#ff9c8f;--pista:#26302a}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
 html{background:var(--fondo)}
-body{margin:0;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;color:var(--tinta);font:16px/1.35 -apple-system,system-ui,sans-serif}
+body{margin:0;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 var(--barra);color:var(--tinta);font:16px/1.35 -apple-system,system-ui,sans-serif}
 nav,form,section{width:100%;max-width:460px;margin:0 auto;padding:0 16px}
-nav{display:flex;gap:22px;padding-top:calc(6px + env(safe-area-inset-top));border-bottom:1px solid var(--linea)}
+/* Menú de abajo. Se esconde mientras está abierto el teclado */
+nav{position:fixed;z-index:3;left:0;right:0;bottom:0;max-width:none;height:var(--barra);padding:0 max(16px,calc(50% - 214px)) env(safe-area-inset-bottom);display:grid;grid-template-columns:repeat(3,1fr);background:var(--carta);border-top:1px solid var(--linea)}
+.teclado nav{visibility:hidden}
 button{font:inherit;border:0;border-radius:12px;background:var(--acento);color:var(--sobre);font-weight:600;min-height:46px;padding:0 14px}
 button:disabled{opacity:.5}
-nav button{padding:0 2px;border-radius:0;background:none;color:var(--suave);font-size:17px;border-bottom:3px solid transparent}
-nav button[aria-pressed=true]{color:var(--tinta);border-color:var(--acento)}
+nav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:0;padding:0;border-radius:10px;background:none;color:var(--suave);font-size:12px}
+nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+nav button[aria-pressed=true]{color:var(--acento)}
 :focus-visible{outline:3px solid var(--acento);outline-offset:2px}
 
 /* Cargar */
@@ -51,14 +54,14 @@ select.campo{padding-right:30px;background:var(--carta) url("data:image/svg+xml,
 #sugerencias button{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;border-radius:0;background:none;color:var(--tinta);font-weight:400;text-align:left}
 #sugerencias button+button{border-top:1px solid var(--linea)}
 #sugerencias small{color:var(--suave);font-size:14px;white-space:nowrap}
-.pie{position:sticky;bottom:0;z-index:2;margin:0 -16px;padding:14px 16px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--fondo) 14px)}
+.pie{position:sticky;bottom:var(--barra);z-index:2;margin:0 -16px;padding:14px 16px 18px;background:linear-gradient(transparent,var(--fondo) 14px)}
 .pie button{width:100%;min-height:52px;font-size:18px}
 .pie{margin-top:auto}
 #aviso{margin:0 0 8px;text-align:center;font-weight:600;color:var(--mal)}
 #aviso:empty{display:none}
 
 /* Gastos */
-#g,#r{padding-top:6px;padding-bottom:calc(32px + env(safe-area-inset-bottom))}
+#g,#r{padding-top:10px;padding-bottom:28px}
 #g p,#r p{margin:4px 0;color:var(--suave);font-size:15px}
 .filtro{display:flex;align-items:center;gap:8px;margin:10px 0 4px;min-height:44px;background:var(--carta);border:1px solid var(--linea);color:var(--tinta);width:100%;justify-content:space-between}
 .gasto{display:grid;grid-template-columns:30px 1fr auto 44px;align-items:center;gap:0 8px;padding:8px 0;border-bottom:1px solid var(--linea)}
@@ -104,7 +107,7 @@ dialog .dos{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:18px}
 dialog .dos>:only-child{grid-column:1/-1}
 .neutro{background:none;border:1px solid var(--linea);color:var(--tinta)}
 .rojo{background:var(--mal);color:var(--carta)}
-#toast{position:fixed;z-index:5;left:50%;bottom:calc(86px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(428px,calc(100vw - 32px));display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 8px 6px 16px;min-height:56px;border-radius:14px;background:var(--tinta);color:var(--fondo);box-shadow:0 10px 30px rgba(0,0,0,.35)}
+#toast{position:fixed;z-index:5;left:50%;bottom:calc(var(--barra) + 88px);transform:translateX(-50%);width:min(428px,calc(100vw - 32px));display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 8px 6px 16px;min-height:56px;border-radius:14px;background:var(--tinta);color:var(--fondo);box-shadow:0 10px 30px rgba(0,0,0,.35)}
 #toast button{background:none;color:inherit;text-decoration:underline;text-underline-offset:3px;padding:0 8px}
 #espera{position:fixed;z-index:4;inset:0;display:grid;place-content:center;pointer-events:none}
 #espera div{display:flex;gap:10px;padding:22px 26px;border-radius:18px;background:var(--carta);border:1px solid var(--linea);box-shadow:0 10px 30px rgba(0,0,0,.28)}
@@ -113,14 +116,14 @@ dialog .dos>:only-child{grid-column:1/-1}
 #espera i:nth-child(3){animation-delay:.32s}
 @keyframes punto{0%,70%,100%{opacity:.25;transform:none}35%{opacity:1;transform:translateY(-7px)}}
 @media(prefers-reduced-motion:reduce){@keyframes punto{0%,100%{opacity:.25}35%{opacity:1}}}
-#entrar{padding-top:calc(40px + env(safe-area-inset-top))}
+#entrar{padding-top:40px}
 #entrar button{width:100%;margin-top:12px}
 #pegarE{color:var(--mal)}
 </style></head><body>
 <section id="entrar" hidden><h1>Gastos</h1><p>Pegá tu link personal para entrar. Es por única vez en este dispositivo.</p>
 <label for="pegar">Tu link</label><input class="campo" id="pegar" autocomplete="off" autocapitalize="off" spellcheck="false"><button type="button" id="pegarB">Entrar</button><p id="pegarE" role="alert"></p></section>
 
-<nav><button type="button" id="ver_f" aria-pressed="true">Cargar</button><button type="button" id="ver_g" aria-pressed="false">Gastos</button><button type="button" id="ver_r" aria-pressed="false">Resumen</button></nav>
+<nav><button type="button" id="ver_f" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>Cargar</button><button type="button" id="ver_g" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></svg>Gastos</button><button type="button" id="ver_r" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-7M12 20V4M19 20v-11"/></svg>Resumen</button></nav>
 
 <form id="f" novalidate>
 <div id="editando" hidden><span>✏️ Editando gasto</span><button type="button" id="cancelar">Cancelar</button></div>
@@ -365,6 +368,11 @@ function dibujar(){
   if(ult.length>1)barras('Total por mes',ult);
   if(R.otras)el(c,'p','','No incluye '+R.otras+(R.otras===1?' gasto':' gastos')+' en otra moneda.');
 }
+
+/* ---------- menú y teclado ---------- */
+function escribe(e){return e&&e.tagName==='INPUT'&&e.type!=='radio'&&e.type!=='date'}
+document.addEventListener('focusin',function(e){document.body.classList.toggle('teclado',escribe(e.target))});
+document.addEventListener('focusout',function(){setTimeout(function(){if(!escribe(document.activeElement))document.body.classList.remove('teclado')},120)});
 
 /* ---------- arranque ---------- */
 vaciar();
