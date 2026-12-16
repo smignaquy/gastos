@@ -26,6 +26,8 @@ nav{position:fixed;z-index:3;left:0;right:0;bottom:0;max-width:none;height:var(-
 button{font:inherit;border:0;border-radius:12px;background:var(--acento);color:var(--sobre);font-weight:600;min-height:46px;padding:0 14px}
 button:disabled{opacity:.5}
 nav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:0;padding:0;border-radius:10px;background:none;color:var(--suave);font-size:12px}
+nav button{position:relative}
+.globo{position:absolute;top:5px;left:calc(50% + 7px);min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--mal);color:var(--carta);font-size:12px;line-height:18px}
 nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 nav button[aria-pressed=true]{color:var(--acento)}
 :focus-visible{outline:3px solid var(--acento);outline-offset:2px}
@@ -103,6 +105,11 @@ dialog{width:min(380px,calc(100vw - 36px));border:1px solid var(--linea);border-
 dialog::backdrop{background:rgba(0,0,0,.6)}
 dialog h2{font-size:19px;margin:0 0 12px}
 dialog strong{display:block;font-size:30px}
+#sin{padding:18px 14px;width:min(400px,calc(100vw - 20px))}
+#sinT{outline:0}
+#sinC{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:14px}
+#sinC button{padding:0 8px;background:none;border:1px solid var(--linea);color:var(--tinta);font-weight:400;font-size:14px;letter-spacing:-.25px;text-align:left;white-space:nowrap}
+.falta{color:var(--mal);font-weight:600}
 dialog .dos{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:18px}
 dialog .dos>:only-child{grid-column:1/-1}
 .neutro{background:none;border:1px solid var(--linea);color:var(--tinta)}
@@ -123,7 +130,7 @@ dialog .dos>:only-child{grid-column:1/-1}
 <section id="entrar" hidden><h1>Gastos</h1><p>Pegá tu link personal para entrar. Es por única vez en este dispositivo.</p>
 <label for="pegar">Tu link</label><input class="campo" id="pegar" autocomplete="off" autocapitalize="off" spellcheck="false"><button type="button" id="pegarB">Entrar</button><p id="pegarE" role="alert"></p></section>
 
-<nav><button type="button" id="ver_f" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>Cargar</button><button type="button" id="ver_g" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></svg>Gastos</button><button type="button" id="ver_r" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-7M12 20V4M19 20v-11"/></svg>Resumen</button></nav>
+<nav><button type="button" id="ver_f" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>Cargar</button><button type="button" id="ver_g" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></svg>Gastos<span class="globo" id="globo" hidden></span></button><button type="button" id="ver_r" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-7M12 20V4M19 20v-11"/></svg>Resumen</button></nav>
 
 <form id="f" novalidate>
 <div id="editando" hidden><span>✏️ Editando gasto</span><button type="button" id="cancelar">Cancelar</button></div>
@@ -143,6 +150,7 @@ dialog .dos>:only-child{grid-column:1/-1}
 <section id="r" hidden></section>
 
 <dialog id="dlg" aria-labelledby="dlgT"><h2 id="dlgT">¿Borrar este gasto?</h2><strong id="dM"></strong><span id="dQ"></span><small id="dD"></small><div class="dos"><button type="button" class="neutro" id="no">Cancelar</button><button type="button" class="rojo" id="si">Sí, borrar</button></div></dialog>
+<dialog id="sin" aria-labelledby="sinT"><h2 id="sinT" tabindex="-1" autofocus>❓ ¿Qué fue este gasto?</h2><strong id="sinM"></strong><span id="sinQ"></span><small id="sinD"></small><div id="sinC"></div><div class="dos"><button type="button" class="neutro" id="sinB">Borrar gasto</button><button type="button" class="neutro" id="sinN">Después</button></div></dialog>
 <dialog id="pre" aria-labelledby="preT"><h2 id="preT">Presupuesto mensual</h2><p>¿Cuánto querés gastar como máximo por mes?</p><div class="monto"><span aria-hidden="true">$</span><input id="preM" aria-label="Presupuesto mensual" inputmode="decimal" autocomplete="off" placeholder="0"></div><div class="dos"><button type="button" class="neutro" id="preN">Cancelar</button><button type="button" id="preS">Guardar</button></div></dialog>
 <dialog id="ok" aria-labelledby="okT"><h2 id="okT"></h2><span id="okD"></span><div class="dos"><button type="button" id="okB">OK</button></div></dialog>
 <div id="espera" role="status" aria-label="Cargando" hidden><div><i></i><i></i><i></i></div></div>
@@ -151,6 +159,7 @@ dialog .dos>:only-child{grid-column:1/-1}
 <script>
 /* El link personal trae la dirección y la clave después del "#". Esa parte no viaja a ningún servidor ni está en este repositorio. */
 var CATEGORIAS=[['Supermercado','🛒'],['Comida afuera','🍽️'],['Comida fuera hora','🍟'],['Cafés','☕'],['Transporte','🚌'],['Deporte','⚽'],['Joda','🎉'],['Casa y servicios','🏠'],['Farmacia','💊'],['Otros','📦']];
+var PEND='Sin categoría';
 var METODOS=['Transferencia','Débito','Crédito','Efectivo'];
 var MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 var FORMA=/#([\w-]{20,200})\.([0-9a-f]{32})$/;
@@ -164,7 +173,7 @@ var A=acceso();
 
 /* ---------- utilidades ---------- */
 function el(donde,tag,clase,texto){var e=document.createElement(tag);if(clase)e.className=clase;if(texto!=null)e.textContent=texto;if(tag==='button')e.type='button';donde.append(e);return e}
-function emoji(c){var x=CATEGORIAS.find(function(p){return p[0]===c});return x?x[1]:'📦'}
+function emoji(c){var x=CATEGORIAS.find(function(p){return p[0]===c});return x?x[1]:c===PEND?'❓':'📦'}
 function mostrar(n){var p=n.toFixed(2).split('.'),e=p[0].replace(/\B(?=(\d{3})+$)/g,'.');return p[1]==='00'?e:e+','+p[1]}
 function plata(n){return '$\u00a0'+mostrar(Math.round(n))}
 function llamar(accion){
@@ -227,14 +236,31 @@ function necesito(){
   if(datos){pintar();if(Date.now()-hora>45000)traer();return}
   esperar(pedido||traer()).catch(function(e){cartel('⚠️ No se pudo cargar','Probá de nuevo. '+e.message)});
 }
-document.addEventListener('visibilitychange',function(){if(!document.hidden&&A&&Date.now()-hora>45000&&!pedido)traer()});
+document.addEventListener('visibilitychange',function(){if(document.hidden||!A)return;luego={};if(pedido)return;if(Date.now()-hora>5000)traer();else if(datos)pendientes()});
 
 var vista='f',mes=null,filtro=null;
 function ver(v){
   vista=v;['f','g','r'].forEach(function(x){$(x).hidden=x!==v;$('ver_'+x).setAttribute('aria-pressed',x===v)});
   scrollTo(0,0);if(v!=='f')necesito();
 }
-function pintar(){if(!datos)return;if(vista==='g'&&!filtro)lista(datos.filas);if(vista==='r')dibujar()}
+function pintar(){if(!datos)return;if(vista==='g'&&!filtro)lista(datos.filas);if(vista==='r')dibujar();
+  var n=datos.sinCategoria.length;$('globo').hidden=!n;$('globo').textContent=n;$('ver_g').setAttribute('aria-label','Gastos'+(n?', '+n+' sin categoría':''));
+  pendientes()}
+/* ---------- pagos que quedaron sin categoría ---------- */
+var luego={},actualS=null;
+function pendientes(){
+  if(document.querySelector('dialog[open]')||esperas||editado||escribe(document.activeElement)||(vista==='f'&&$('monto').value))return;
+  var g=datos.sinCategoria.find(function(x){return !luego[x.id]});if(g)queFue(g);
+}
+function queFue(g){actualS=g;$('sinM').textContent=g.monto;$('sinQ').textContent=g.quien;$('sinD').textContent=g.met+' · '+g.fecha;$('sin').showModal()}
+CATEGORIAS.forEach(function(p){el($('sinC'),'button','',p[1]+' '+p[0]).onclick=function(){
+  var g=actualS;luego[g.id]=1;$('sin').close();
+  esperar(llamar('categorizar',g.id,p[0])).then(function(){toast('✅ '+g.monto+' en '+p[0]);cambio();if(filtro)filtrar(filtro.mes,filtro.cat);else if(vista!=='f')necesito()},
+    function(e){delete luego[g.id];cartel('⚠️ No se pudo guardar','Probá de nuevo. '+e.message)})}});
+$('sinN').onclick=function(){$('sin').close()};
+$('sin').addEventListener('close',function(){if(actualS)luego[actualS.id]=1;setTimeout(function(){if(datos)pendientes()},250)});
+$('sinB').onclick=function(){var g=actualS;$('sin').close();preguntar(g)};
+
 $('ver_f').onclick=function(){if(editado)vaciar();ver('f')};
 $('ver_g').onclick=function(){if(editado)vaciar();quitarFiltro();ver('g')};
 $('ver_r').onclick=function(){if(editado)vaciar();ver('r')};
@@ -292,9 +318,9 @@ $('f').addEventListener('submit',function(ev){
 
 /* ---------- gastos ---------- */
 function lista(filas){var c=$('lista');c.textContent='';el(c,'p','',filas.length?'Tocá un gasto para editarlo.':'No hay gastos cargados.');
-  filas.forEach(function(g){var f=el(c,'div','gasto');el(f,'i','',emoji(g.cat)).title=g.cat;var t=el(f,'div');el(t,'span','',g.quien);el(t,'small','',g.cat+' · '+g.met);el(t,'small','',g.fecha+(g.nota?' · '+g.nota:''));
+  filas.forEach(function(g){var f=el(c,'div','gasto');el(f,'i','',emoji(g.cat)).title=g.cat;var t=el(f,'div');el(t,'span','',g.quien);var falta=g.cat===PEND;el(t,'small',falta?'falta':'',falta?'Tocá para elegir la categoría':g.cat+' · '+g.met);el(t,'small','',g.fecha+(g.nota?' · '+g.nota:''));
     el(f,'b','',g.monto);var b=el(f,'button','x','✕');b.setAttribute('aria-label','Borrar '+g.quien+' '+g.monto);b.onclick=function(){preguntar(g)};
-    var e=el(f,'button','editar');e.setAttribute('aria-label','Editar '+g.quien+' '+g.monto);e.onclick=function(){editar(g)}})}
+    var e=el(f,'button','editar');e.setAttribute('aria-label','Editar '+g.quien+' '+g.monto);e.onclick=function(){falta?queFue(g):editar(g)}})}
 var elegidoG=null;
 function preguntar(g){elegidoG=g;$('dM').textContent=g.monto;$('dQ').textContent=g.quien;$('dD').textContent=g.cat+' · '+g.met+' · '+g.fecha;$('dlg').showModal()}
 $('no').onclick=function(){$('dlg').close()};
